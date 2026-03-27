@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SafePay</title>
+<style>
+:root {
+  --blue:#1e3a8a; --blue-l:#3b82f6; --blue-x:#bfdbfe;
+  --green:#059669; --green-l:#10b981; --green-x:#d1fae5;
+  --amber:#d97706; --amber-l:#fbbf24; --amber-x:#fef3c7;
+  --red:#dc2626; --red-l:#ef4444; --red-x:#fee2e2;
+  --ink:#0f172a; --mid:#64748b; --soft:#94a3b8;
+  --border:#e2e8f0; --bg:#f8fafc;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  min-height:100vh;
+  background:#e2e8f0;
+  display:flex; align-items:flex-start; justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  padding:24px 20px;
+}
+
+/* ── CARD ── */
+.card {
+  width:360px;
+  background:#fff;
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow:0 8px 32px rgba(0,0,0,.13);
+  display:flex; flex-direction:column;
+}
+
+/* ════════════════════
+   JOURNEY BAR (always on top)
+════════════════════ */
+#jbar {
+  background:#fff;
+  border-bottom:1px solid var(--border);
+  padding:14px 14px 10px;
+  flex-shrink:0;
+  position:relative;
+  z-index:10;
+}
+.jbar-label {
+  font-size:9px; font-weight:700; color:var(--soft);
+  text-transform:uppercase; letter-spacing:.8px;
+  margin-bottom:10px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.jbar-label .pay-ref { font-weight:600; color:var(--blue-l); font-size:9px; text-transform:none; letter-spacing:0; }
+.jbar-stages {
+  display:flex;
+  align-items:center;
+}
+.jbs {
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  flex-shrink:0;
+}
+.jbs-dot {
+  width:30px; height:30px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:700;
+  transition:all .35s;
+  border:2px solid var(--border);
+  background:#fff; color:var(--soft);
+}
+.jbs-dot.done    { background:var(--green-x); border-color:var(--green-l); color:var(--green); }
+.jbs-dot.active  { background:var(--blue-x);  border-color:var(--blue-l);  color:var(--blue); animation:jbPulse 1.4s ease infinite; }
+.jbs-dot.dispute { background:var(--amber-x); border-color:var(--amber-l); color:var(--amber); animation:none; }
+@keyframes jbPulse {
+  0%,100%{ box-shadow:0 0 0 0 rgba(59,130,246,.3); }
+  50%    { box-shadow:0 0 0 5px rgba(59,130,246,0); }
+}
+.jbs-name {
+  font-size:9px; font-weight:600; color:var(--soft);
+  text-align:center; white-space:nowrap;
+  transition:color .35s;
+}
+.jbs-name.active  { color:var(--blue); }
+.jbs-name.done    { color:var(--green); }
+.jbs-name.dispute { color:var(--amber); }
+.jbl {
+  flex:1; height:2px; background:var(--border);
+  border-radius:2px; margin-bottom:18px;
+  transition:background .5s;
+}
+.jbl.done { background:var(--green-l); }
+
+/* ════════════════════
+   SCREENS
+════════════════════ */
+.scr { display:none; flex-direction:column; animation:fadeUp .3s ease; }
+.scr.on { display:flex; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* shared section header */
+.scr-head {
+  padding:18px 20px 14px;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:12px;
+}
+.head-icon {
+  width:40px; height:40px; border-radius:12px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+}
+.head-icon.blue   { background:var(--blue-x);  }
+.head-icon.green  { background:var(--green-x); }
+.head-icon.amber  { background:var(--amber-x); }
+.head-icon.red    { background:var(--red-x);   }
+.head-icon.purple { background:#ede9fe;        }
+.head-title { font-size:16px; font-weight:700; color:var(--ink); }
+.head-sub   { font-size:12px; color:var(--mid); margin-top:2px; }
+
+.scr-body { padding:16px 20px; flex:1; }
+
+/* ── Info box ── */
+.info-box {
+  background:var(--bg); border-radius:12px;
+  padding:12px 14px; margin-bottom:14px;
+  display:flex; gap:10px; align-items:flex-start;
+  border-left:3px solid var(--blue-l);
+}
+.info-box.green { border-left-color:var(--green-l); }
+.info-box.amber { border-left-color:var(--amber-l); }
+.info-box p { font-size:12px; color:var(--mid); line-height:1.5; }
+.info-box p strong { color:var(--ink); }
+
+/* ── Amount block ── */
+.pay-amount {
+  background:linear-gradient(135deg,var(--blue),var(--blue-l));
+  border-radius:14px; padding:16px 20px; margin-bottom:14px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.ea-left  { color:rgba(255,255,255,.7); font-size:12px; }
+.ea-amount{ color:#fff; font-size:26px; font-weight:900; letter-spacing:-1px; }
+.ea-badge {
+  background:rgba(255,255,255,.2); border-radius:20px;
+  padding:5px 12px; color:#fff; font-size:11px; font-weight:600;
+  display:flex; align-items:center; gap:5px;
+}
+.ea-dot { width:6px;height:6px;border-radius:50%;background:#4ade80; display:inline-block; }
+
+/* ── Rows ── */
+.detail-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:10px 0; border-bottom:1px solid var(--border);
+  font-size:13px;
+}
+.detail-row:last-child { border-bottom:none; }
+.dr-key { color:var(--soft); }
+.dr-val { font-weight:600; color:var(--ink); }
+.dr-val.green  { color:var(--green); }
+.dr-val.amber  { color:var(--amber); }
+.dr-val.red    { color:var(--red); }
+.dr-val.blue   { color:var(--blue-l); }
+
+/* ── Buttons ── */
+.btn {
+  width:100%; height:48px; border:none; border-radius:12px;
+  font-size:14px; font-weight:700; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  transition:opacity .15s, transform .1s;
+  margin-bottom:10px;
+}
+.btn:last-child { margin-bottom:0; }
+.btn:active { transform:scale(.98); }
+.btn.blue   { background:linear-gradient(135deg,var(--blue),var(--blue-l)); color:#fff; box-shadow:0 4px 14px rgba(59,130,246,.35); }
+.btn.green  { background:linear-gradient(135deg,#064e3b,var(--green-l));   color:#fff; box-shadow:0 4px 14px rgba(16,185,129,.3); }
+.btn.amber  { background:linear-gradient(135deg,#92400e,var(--amber-l));   color:#fff; box-shadow:0 4px 14px rgba(217,119,6,.3); }
+.btn.red    { background:linear-gradient(135deg,#7f1d1d,var(--red-l));     color:#fff; box-shadow:0 4px 14px rgba(220,38,38,.3); }
+.btn.ghost  { background:#fff; border:1.5px solid var(--border); color:var(--ink); }
+.btn:hover  { opacity:.9; }
+
+/* ── QR screen ── */
+.qr-header {
+  background:linear-gradient(135deg,var(--blue),var(--blue-l));
+  padding:14px 18px 12px;
+}
+.qr-header-top {
+  display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;
+}
+.qr-logo { display:flex; align-items:center; gap:7px; }
+.qr-logo span { color:#fff; font-size:16px; font-weight:800; }
+.ssl-tag {
+  display:flex; align-items:center; gap:4px;
+  background:rgba(255,255,255,.15); border-radius:20px; padding:4px 10px;
+  color:rgba(255,255,255,.85); font-size:10px; font-weight:600;
+}
+.product-pill {
+  background:rgba(255,255,255,.12); border-radius:10px; padding:10px 14px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.pp-name  { color:#fff; font-size:14px; font-weight:700; }
+.pp-desc  { color:rgba(255,255,255,.6); font-size:11px; margin-top:2px; }
+.pp-price { color:#fff; font-size:22px; font-weight:900; letter-spacing:-.5px; }
+.qr-body  { padding:18px 20px; text-align:center; }
+.qr-hint  { font-size:11px; font-weight:600; color:var(--soft); text-transform:uppercase; letter-spacing:.6px; margin-bottom:12px; }
+.qr-box {
+  width:170px; height:170px; border:2px solid var(--border);
+  border-radius:14px; padding:10px; margin:0 auto 16px;
+  position:relative;
+}
+.qr-box::before { content:''; position:absolute; top:-2px; left:-2px;   width:18px; height:18px; border-top:3px solid var(--blue-l); border-left:3px solid var(--blue-l); border-radius:3px 0 0 0; }
+.qr-box::after  { content:''; position:absolute; bottom:-2px; right:-2px; width:18px; height:18px; border-bottom:3px solid var(--blue-l); border-right:3px solid var(--blue-l); border-radius:0 0 3px 0; }
+.qc1 { position:absolute; top:-2px; right:-2px;   width:18px; height:18px; border-top:3px solid var(--blue-l); border-right:3px solid var(--blue-l); border-radius:0 3px 0 0; }
+.qc2 { position:absolute; bottom:-2px; left:-2px; width:18px; height:18px; border-bottom:3px solid var(--blue-l); border-left:3px solid var(--blue-l); border-radius:0 0 0 3px; }
+.qr-box svg { width:100%; height:100%; }
+.scan-line {
+  position:absolute; left:10px; right:10px; height:2px;
+  background:linear-gradient(90deg,transparent,var(--blue-l),transparent);
+  animation:scanMove 2s ease-in-out infinite; box-shadow:0 0 6px var(--blue-l);
+}
+@keyframes scanMove {
+  0%  { top:10px; opacity:0; }
+  10% { opacity:1; }
+  90% { opacity:1; }
+  100%{ top:calc(100% - 12px); opacity:0; }
+}
+.qr-sub-hint { font-size:12px; color:var(--soft); margin-bottom:16px; }
+
+/* ── Processing ── */
+.processing { padding:52px 24px; text-align:center; }
+.spinner {
+  width:52px; height:52px; border:4px solid var(--border);
+  border-top-color:var(--blue-l); border-radius:50%;
+  animation:spin .8s linear infinite; margin:0 auto 18px;
+}
+@keyframes spin { to{ transform:rotate(360deg); } }
+.processing h3 { font-size:18px; font-weight:700; color:var(--ink); }
+.processing p  { font-size:13px; color:var(--mid); margin-top:6px; }
+
+/* ── Tracking bar ── */
+.track-bar {
+  background:var(--bg); border-radius:12px; padding:12px 14px; margin-bottom:14px;
+}
+.tb-row { display:flex; justify-content:space-between; align-items:center; font-size:12px; margin-bottom:6px; }
+.tb-row:last-child { margin-bottom:0; }
+.tb-key { color:var(--soft); }
+.tb-val { font-weight:600; color:var(--ink); }
+.tb-progress { height:4px; background:var(--border); border-radius:4px; overflow:hidden; margin-top:8px; }
+.tb-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--blue-l),var(--green-l)); width:65%; }
+
+/* ── Dispute form ── */
+.dispute-chips {
+  display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;
+}
+.d-chip {
+  padding:7px 14px; border-radius:20px; font-size:12px; font-weight:600;
+  border:1.5px solid var(--border); background:#fff; color:var(--mid);
+  cursor:pointer; transition:all .2s;
+}
+.d-chip.sel { border-color:var(--amber-l); background:var(--amber-x); color:var(--amber); }
+.d-textarea {
+  width:100%; border:1.5px solid var(--border); border-radius:10px;
+  padding:10px 12px; font-size:13px; color:var(--ink);
+  resize:none; outline:none; height:80px; font-family:inherit;
+  transition:border-color .2s; margin-bottom:14px;
+}
+.d-textarea:focus { border-color:var(--amber-l); }
+.d-opt-label { font-size:11px; font-weight:700; color:var(--soft); text-transform:uppercase; letter-spacing:.7px; margin-bottom:8px; }
+
+/* ── Receipt ── */
+.receipt {
+  border:1.5px solid var(--border); border-radius:14px;
+  overflow:hidden; margin-bottom:14px;
+}
+.receipt-head {
+  background:var(--bg); padding:9px 14px;
+  border-bottom:1px solid var(--border);
+  font-size:11px; font-weight:700; color:var(--soft);
+  text-transform:uppercase; letter-spacing:.6px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.receipt-head span { font-size:11px; color:var(--blue-l); font-weight:600; cursor:pointer; text-transform:none; letter-spacing:0; }
+.receipt-row {
+  display:flex; justify-content:space-between;
+  padding:10px 14px; font-size:13px;
+  border-bottom:1px solid var(--bg);
+}
+.receipt-row:last-child { border-bottom:none; }
+.rr-k { color:var(--soft); }
+.rr-v { font-weight:600; color:var(--ink); }
+.rr-v.green { color:var(--green); }
+.rr-v.blue  { color:var(--blue-l); }
+.rr-v.amber { color:var(--amber); }
+
+/* ── Footer ── */
+.footer {
+  border-top:1px solid var(--bg);
+  padding:10px; text-align:center;
+  font-size:11px; color:var(--soft);
+}
+.footer b { color:var(--blue-l); font-weight:700; }
+
+/* ── Dispute confirmed card ── */
+.case-card {
+  background:linear-gradient(135deg,#451a03,var(--amber));
+  border-radius:14px; padding:16px 18px; margin-bottom:14px; color:#fff;
+}
+.case-num  { font-size:11px; color:rgba(255,255,255,.7); margin-bottom:4px; }
+.case-id   { font-size:18px; font-weight:800; letter-spacing:-.3px; }
+.case-sub  { font-size:12px; color:rgba(255,255,255,.7); margin-top:4px; }
+.case-row  { display:flex; justify-content:space-between; margin-top:10px; font-size:12px; color:rgba(255,255,255,.8); }
+.case-row b{ color:#fff; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- ═══════════════════════════════════
+       JOURNEY BAR — always at top
+  ═══════════════════════════════════ -->
+  <div id="jbar">
+    <div class="jbar-label">
+      <span>Payment Journey</span>
+      <span class="pay-ref" id="pay-ref">SP-——</span>
+    </div>
+    <div class="jbar-stages">
+      <div class="jbs" id="jbs0">
+        <div class="jbs-dot active" id="jbd0">💳</div>
+        <div class="jbs-name active" id="jbn0">Pay</div>
+      </div>
+      <div class="jbl" id="jbl0"></div>
+      <div class="jbs" id="jbs1">
+        <div class="jbs-dot" id="jbd1">🔒</div>
+        <div class="jbs-name" id="jbn1">Held</div>
+      </div>
+      <div class="jbl" id="jbl1"></div>
+      <div class="jbs" id="jbs2">
+        <div class="jbs-dot" id="jbd2">📦</div>
+        <div class="jbs-name" id="jbn2">Shipped</div>
+      </div>
+      <div class="jbl" id="jbl2"></div>
+      <div class="jbs" id="jbs3">
+        <div class="jbs-dot" id="jbd3">📬</div>
+        <div class="jbs-name" id="jbn3">Received</div>
+      </div>
+      <div class="jbl" id="jbl3"></div>
+      <div class="jbs" id="jbs4">
+        <div class="jbs-dot" id="jbd4">✅</div>
+        <div class="jbs-name" id="jbn4">Done</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       S1 — QR PAYMENT
+  ═══════════════════════════════════ -->
+  <div id="s1" class="scr on">
+    <div class="qr-header">
+      <div class="qr-header-top">
+        <div class="qr-logo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>SafePay</span>
+        </div>
+        <div class="ssl-tag">
+          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          256-bit SSL
+        </div>
+      </div>
+      <div class="product-pill">
+        <div>
+          <div class="pp-name">Apex Series 3</div>
+          <div class="pp-desc">Funds held until you confirm receipt</div>
+        </div>
+        <div class="pp-price">฿65.00</div>
+      </div>
+    </div>
+
+    <div class="qr-body">
+      <div class="qr-hint">Scan to pay securely</div>
+      <div class="qr-box">
+        <div class="qc1"></div><div class="qc2"></div>
+        <svg viewBox="0 0 37 37" shape-rendering="crispEdges">
+          <rect width="37" height="37" fill="white"/>
+          <rect x="1" y="1" width="7" height="7" fill="#111"/><rect x="2" y="2" width="5" height="5" fill="white"/><rect x="3" y="3" width="3" height="3" fill="#111"/>
+          <rect x="29" y="1" width="7" height="7" fill="#111"/><rect x="30" y="2" width="5" height="5" fill="white"/><rect x="31" y="3" width="3" height="3" fill="#111"/>
+          <rect x="1" y="29" width="7" height="7" fill="#111"/><rect x="2" y="30" width="5" height="5" fill="white"/><rect x="3" y="31" width="3" height="3" fill="#111"/>
+          <rect x="9" y="1" width="1" height="1" fill="#111"/><rect x="11" y="1" width="1" height="1" fill="#111"/><rect x="13" y="1" width="1" height="1" fill="#111"/>
+          <rect x="9" y="3" width="1" height="1" fill="#111"/><rect x="12" y="3" width="1" height="1" fill="#111"/><rect x="14" y="3" width="1" height="1" fill="#111"/>
+          <rect x="10" y="5" width="1" height="1" fill="#111"/><rect x="13" y="5" width="1" height="1" fill="#111"/>
+          <rect x="9" y="7" width="1" height="1" fill="#111"/><rect x="11" y="7" width="1" height="1" fill="#111"/><rect x="14" y="7" width="1" height="1" fill="#111"/>
+          <rect x="1" y="9" width="1" height="1" fill="#111"/><rect x="3" y="9" width="1" height="1" fill="#111"/><rect x="5" y="9" width="1" height="1" fill="#111"/>
+          <rect x="8" y="9" width="1" height="1" fill="#111"/><rect x="10" y="9" width="1" height="1" fill="#111"/><rect x="13" y="9" width="1" height="1" fill="#111"/>
+          <rect x="16" y="9" width="1" height="1" fill="#111"/><rect x="19" y="9" width="1" height="1" fill="#111"/><rect x="22" y="9" width="1" height="1" fill="#111"/>
+          <rect x="25" y="9" width="1" height="1" fill="#111"/><rect x="27" y="9" width="1" height="1" fill="#111"/>
+          <rect x="2" y="11" width="1" height="1" fill="#111"/><rect x="5" y="11" width="1" height="1" fill="#111"/><rect x="9" y="11" width="1" height="1" fill="#111"/>
+          <rect x="12" y="11" width="1" height="1" fill="#111"/><rect x="15" y="11" width="1" height="1" fill="#111"/><rect x="18" y="11" width="1" height="1" fill="#111"/>
+          <rect x="21" y="11" width="1" height="1" fill="#111"/><rect x="24" y="11" width="1" height="1" fill="#111"/><rect x="26" y="11" width="1" height="1" fill="#111"/>
+          <rect x="1" y="13" width="1" height="1" fill="#111"/><rect x="4" y="13" width="1" height="1" fill="#111"/><rect x="7" y="13" width="1" height="1" fill="#111"/>
+          <rect x="10" y="13" width="1" height="1" fill="#111"/><rect x="13" y="13" width="1" height="1" fill="#111"/><rect x="16" y="13" width="1" height="1" fill="#111"/>
+          <rect x="20" y="13" width="1" height="1" fill="#111"/><rect x="23" y="13" width="1" height="1" fill="#111"/><rect x="27" y="13" width="1" height="1" fill="#111"/>
+          <rect x="2" y="15" width="1" height="1" fill="#111"/><rect x="5" y="15" width="1" height="1" fill="#111"/><rect x="8" y="15" width="1" height="1" fill="#111"/>
+          <rect x="11" y="15" width="1" height="1" fill="#111"/><rect x="14" y="15" width="1" height="1" fill="#111"/><rect x="19" y="15" width="1" height="1" fill="#111"/>
+          <rect x="22" y="15" width="1" height="1" fill="#111"/><rect x="25" y="15" width="1" height="1" fill="#111"/>
+          <rect x="1" y="17" width="1" height="1" fill="#111"/><rect x="4" y="17" width="1" height="1" fill="#111"/><rect x="9" y="17" width="1" height="1" fill="#111"/>
+          <rect x="12" y="17" width="1" height="1" fill="#111"/><rect x="17" y="17" width="1" height="1" fill="#111"/><rect x="20" y="17" width="1" height="1" fill="#111"/>
+          <rect x="24" y="17" width="1" height="1" fill="#111"/><rect x="27" y="17" width="1" height="1" fill="#111"/>
+          <rect x="9" y="19" width="1" height="1" fill="#111"/><rect x="11" y="19" width="1" height="1" fill="#111"/><rect x="14" y="19" width="1" height="1" fill="#111"/>
+          <rect x="17" y="19" width="1" height="1" fill="#111"/><rect x="21" y="19" width="1" height="1" fill="#111"/><rect x="25" y="19" width="1" height="1" fill="#111"/>
+          <rect x="9" y="21" width="1" height="1" fill="#111"/><rect x="13" y="21" width="1" height="1" fill="#111"/><rect x="16" y="21" width="1" height="1" fill="#111"/>
+          <rect x="19" y="21" width="1" height="1" fill="#111"/><rect x="22" y="21" width="1" height="1" fill="#111"/><rect x="26" y="21" width="1" height="1" fill="#111"/>
+          <rect x="10" y="23" width="1" height="1" fill="#111"/><rect x="14" y="23" width="1" height="1" fill="#111"/><rect x="18" y="23" width="1" height="1" fill="#111"/>
+          <rect x="21" y="23" width="1" height="1" fill="#111"/><rect x="24" y="23" width="1" height="1" fill="#111"/><rect x="27" y="23" width="1" height="1" fill="#111"/>
+          <rect x="9" y="25" width="1" height="1" fill="#111"/><rect x="12" y="25" width="1" height="1" fill="#111"/><rect x="15" y="25" width="1" height="1" fill="#111"/>
+          <rect x="19" y="25" width="1" height="1" fill="#111"/><rect x="22" y="25" width="1" height="1" fill="#111"/><rect x="25" y="25" width="1" height="1" fill="#111"/>
+          <rect x="10" y="27" width="1" height="1" fill="#111"/><rect x="13" y="27" width="1" height="1" fill="#111"/><rect x="16" y="27" width="1" height="1" fill="#111"/>
+          <rect x="20" y="27" width="1" height="1" fill="#111"/><rect x="23" y="27" width="1" height="1" fill="#111"/><rect x="26" y="27" width="1" height="1" fill="#111"/>
+          <rect x="15" y="15" width="7" height="7" rx="1" fill="white"/>
+          <rect x="16" y="16" width="5" height="5" rx="1" fill="#1e3a8a"/>
+          <rect x="17.5" y="17" width="2" height="2" rx=".5" fill="white"/>
+          <rect x="17.5" y="19.5" width="2" height="1" rx=".5" fill="white"/>
+        </svg>
+        <div class="scan-line"></div>
+      </div>
+      <div class="qr-sub-hint">Open SafePay → Scan QR → Confirm</div>
+      <button class="btn blue" onclick="goProcessing()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        Simulate QR Scan
+      </button>
+    </div>
+    <div class="footer">Funds are held securely by <b>SafePay</b> until you confirm receipt</div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       S2 — PROCESSING
+  ═══════════════════════════════════ -->
+  <div id="s2" class="scr">
+    <div class="processing">
+      <div class="spinner"></div>
+      <h3>Securing Your Payment</h3>
+      <p>SafePay is holding ฿65.00 until you confirm receipt of your item.</p>
+    </div>
+    <div class="footer">Powered by <b>SafePay</b></div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       S3 — FUNDS HELD
+  ═══════════════════════════════════ -->
+  <div id="s3" class="scr">
+    <div class="scr-head">
+      <div class="head-icon green">🔒</div>
+      <div>
+        <div class="head-title">Funds Secured</div>
+        <div class="head-sub">Waiting for seller to ship</div>
+      </div>
+    </div>
+    <div class="scr-body">
+      <div class="pay-amount">
+        <div>
+          <div class="ea-left">Held by SafePay</div>
+          <div class="ea-amount">฿65.00</div>
+        </div>
+        <div class="ea-badge"><span class="ea-dot"></span> Protected</div>
+      </div>
+      <div class="info-box green">
+        <span>ℹ️</span>
+        <p>Your <strong>฿65.00</strong> is safely locked. The seller will only receive payment once <strong>you confirm</strong> the item has arrived in good condition.</p>
+      </div>
+      <div class="detail-row"><span class="dr-key">Order</span><span class="dr-val">Apex Series 3</span></div>
+      <div class="detail-row"><span class="dr-key">Seller</span><span class="dr-val">APEX Store</span></div>
+      <div class="detail-row"><span class="dr-key">Payment ref</span><span class="dr-val blue" id="s3-ref">—</span></div>
+      <div class="detail-row"><span class="dr-key">Status</span><span class="dr-val amber">Awaiting shipment</span></div>
+      <div class="detail-row"><span class="dr-key">Auto-release</span><span class="dr-val">14 days after delivery</span></div>
+      <br/>
+      <button class="btn blue" onclick="goShipped()">
+        ▶ Simulate: Seller Marked as Shipped
+      </button>
+    </div>
+    <div class="footer">Secured by <b>SafePay</b> · Terms · Privacy</div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       S4 — ITEM SHIPPED
+  ═══════════════════════════════════ -->
+  <div id="s4" class="scr">
+    <div class="scr-head">
+      <div class="head-icon purple">📦</div>
+      <div>
+        <div class="head-title">Item Shipped!</div>
+        <div class="head-sub">Your order is on its way</div>
+      </div>
+    </div>
+    <div class="scr-body">
+      <div class="track-bar">
+        <div class="tb-row"><span class="tb-key">Courier</span><span class="tb-val">DHL Express</span></div>
+        <div class="tb-row"><span class="tb-key">Tracking</span><span class="tb-val blue">1Z999AA10123456784</span></div>
+        <div class="tb-row"><span class="tb-key">Est. delivery</span><span class="tb-val">Feb 28, 2026</span></div>
+        <div class="tb-progress"><div class="tb-fill"></div></div>
+      </div>
+      <div class="info-box">
+        <span>🔒</span>
+        <p><strong>฿65.00 is still held</strong> by SafePay. Once you receive the item, tap "Confirm Receipt" to release the payment to the seller.</p>
+      </div>
+      <div class="detail-row"><span class="dr-key">Shipped date</span><span class="dr-val" id="shipped-date">—</span></div>
+      <div class="detail-row"><span class="dr-key">Payment status</span><span class="dr-val amber">Funds held · Pending receipt</span></div>
+      <br/>
+      <button class="btn green" onclick="goReceived()">
+        ✅ Confirm Item Received
+      </button>
+      <button class="btn ghost" onclick="goDispute()">
+        ⚠️ Item Not Received / Problem
+      </button>
+    </div>
+    <div class="footer">Secured by <b>SafePay</b></div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       S5 — RECEIVED: CONFIRM OR DISPUTE
+  ═══════════════════════════════════ -->
+  <div id="s5" class="scr">
+    <div class="scr-head">
+      <div class="head-icon green">📬</div>
+      <div>
+        <div class="head-title">Item Received?</div>
+        <div class="head-sub">Choose an action to proceed</div>
+      </div>
+    </div>
+    <div class="scr-body">
+      <div class="pay-amount">
+        <div>
+          <div class="ea-left">Ready to release</div>
+          <div class="ea-amount">฿65.00</div>
+        </div>
+        <div class="ea-badge"><span class="ea-dot"></span> Held</div>
+      </div>
+
+      <!-- Option A: Release -->
+      <div style="border:1.5px solid var(--green-l);border-radius:14px;padding:14px;margin-bottom:10px;background:#f0fdf4;">
+        <div style="font-size:13px;font-weight:700;color:#064e3b;margin-bottom:4px;">✅ Everything looks great</div>
+        <div style="font-size:12px;color:var(--mid);margin-bottom:12px;">Item received as described. Release payment to the seller.</div>
+        <button class="btn green" style="margin:0;" onclick="goReleased()">
+          Release ฿65.00 to Seller
+        </button>
+      </div>
+
+      <!-- Option B: Dispute -->
+      <div style="border:1.5px solid var(--amber-l);border-radius:14px;padding:14px;background:#fffbeb;">
+        <div style="font-size:13px;font-weight:700;color:#92400e;margin-bottom:4px;">⚠️ There's a problem</div>
+        <div style="font-size:12px;color:var(--mid);margin-bottom:12px;">Item is damaged, wrong, or not received. Raise a dispute — funds stay held.</div>
+        <button class="btn amber" style="margin:0;" onclick="goDispute()">
+          Raise a Dispute
+        </button>
+      </div>
+    </div>
+    <div class="footer">Secured by <b>SafePay</b></div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       S6 — FUNDS RELEASED (Success)
+  ═══════════════════════════════════ -->
+  <div id="s6" class="scr">
+    <div class="scr-head" style="background:linear-gradient(135deg,#064e3b,#10b981);border-radius:0;">
+      <div class="head-icon" style="background:rgba(255,255,255,.2);">✅</div>
+      <div>
+        <div class="head-title" style="color:#fff;">Payment Released!</div>
+        <div class="head-sub" style="color:rgba(255,255,255,.7);">Transaction complete</div>
+      </div>
+    </div>
+    <div class="scr-body">
+      <div class="receipt">
+        <div class="receipt-head">Transaction Receipt <span onclick="window.print()">Download PDF</span></div>
+        <div class="receipt-row"><span class="rr-k">Order</span><span class="rr-v">Apex Series 3</span></div>
+        <div class="receipt-row"><span class="rr-k">Seller</span><span class="rr-v">APEX Store</span></div>
+        <div class="receipt-row"><span class="rr-k">Amount released</span><span class="rr-v green">฿65.00</span></div>
+        <div class="receipt-row"><span class="rr-k">Method</span><span class="rr-v">SafePay QR</span></div>
+        <div class="receipt-row"><span class="rr-k">Payment ref</span><span class="rr-v blue" id="s6-ref">—</span></div>
+        <div class="receipt-row"><span class="rr-k">Completed</span><span class="rr-v" id="s6-date">—</span></div>
+        <div class="receipt-row"><span class="rr-k">Status</span><span class="rr-v green">Released ✓</span></div>
+      </div>
+      <button class="btn blue" onclick="reset()">New Transaction</button>
+    </div>
+    <div class="footer">Secured by <b>SafePay</b> · Terms · Privacy</div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       S7 — DISPUTE FORM
+  ═══════════════════════════════════ -->
+  <div id="s7" class="scr">
+    <div class="scr-head">
+      <div class="head-icon amber">⚠️</div>
+      <div>
+        <div class="head-title">Raise a Dispute</div>
+        <div class="head-sub">Funds remain held during review</div>
+      </div>
+    </div>
+    <div class="scr-body">
+      <div class="info-box amber">
+        <span>🔒</span>
+        <p><strong>฿65.00 stays held</strong> by SafePay until the dispute is resolved by our team. Average resolution: <strong>3–5 business days.</strong></p>
+      </div>
+
+      <div class="d-opt-label">Issue Type</div>
+      <div class="dispute-chips" id="dispute-chips">
+        <div class="d-chip sel" onclick="selectChip(this)">Wrong item</div>
+        <div class="d-chip" onclick="selectChip(this)">Damaged</div>
+        <div class="d-chip" onclick="selectChip(this)">Not received</div>
+        <div class="d-chip" onclick="selectChip(this)">Missing parts</div>
+        <div class="d-chip" onclick="selectChip(this)">Other</div>
+      </div>
+
+      <div class="d-opt-label">Describe the problem</div>
+      <textarea class="d-textarea" id="dispute-desc" placeholder="Please describe what went wrong with your order…"></textarea>
+
+      <button class="btn amber" onclick="submitDispute()">
+        📋 Submit Dispute
+      </button>
+      <button class="btn ghost" onclick="goReceived()">
+        ← Back
+      </button>
+    </div>
+    <div class="footer">Secured by <b>SafePay</b></div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       S8 — DISPUTE CONFIRMED
+  ═══════════════════════════════════ -->
+  <div id="s8" class="scr">
+    <div class="scr-head">
+      <div class="head-icon amber">📋</div>
+      <div>
+        <div class="head-title">Dispute Filed</div>
+        <div class="head-sub">Our team will review your case</div>
+      </div>
+    </div>
+    <div class="scr-body">
+      <div class="case-card">
+        <div class="case-num">Dispute Case Number</div>
+        <div class="case-id" id="case-id">DSP-——-——</div>
+        <div class="case-sub">Filed on <span id="dispute-date">—</span></div>
+        <div class="case-row"><span>Funds held</span><b>฿65.00</b></div>
+        <div class="case-row"><span>Est. resolution</span><b>3–5 business days</b></div>
+      </div>
+      <div class="info-box amber">
+        <span>📧</span>
+        <p>A confirmation has been sent to your registered email. <strong>Do not contact the seller</strong> directly — SafePay will mediate.</p>
+      </div>
+      <div class="detail-row"><span class="dr-key">Issue type</span><span class="dr-val amber" id="s8-issue">—</span></div>
+      <div class="detail-row"><span class="dr-key">Payment ref</span><span class="dr-val blue" id="s8-ref">—</span></div>
+      <div class="detail-row"><span class="dr-key">Status</span><span class="dr-val amber">Under review · Funds frozen</span></div>
+      <br/>
+      <button class="btn ghost" onclick="reset()">Back to Home</button>
+    </div>
+    <div class="footer">Secured by <b>SafePay</b> · Terms · Privacy</div>
+  </div>
+
+</div><!-- /card -->
+
+<script>
+/* ── State ── */
+const REF = 'SP-' + String(new Date().getFullYear()).slice(2) +
+            String(new Date().getMonth()+1).padStart(2,'0') +
+            '-' + Math.floor(1000 + Math.random() * 9000);
+
+document.getElementById('pay-ref').textContent = REF;
+
+/* ── Journey bar: 0=Pay, 1=Held, 2=Shipped, 3=Received, 4=Done ── */
+function setStep(active, isDispute) {
+  for (let i = 0; i < 5; i++) {
+    const dot  = document.getElementById('jbd' + i);
+    const name = document.getElementById('jbn' + i);
+    const line = document.getElementById('jbl' + i);
+
+    if (i < active) {
+      dot.className  = 'jbs-dot done';
+      name.className = 'jbs-name done';
+      if (line) line.className = 'jbl done';
+    } else if (i === active) {
+      dot.className  = isDispute ? 'jbs-dot dispute' : 'jbs-dot active';
+      name.className = isDispute ? 'jbs-name dispute' : 'jbs-name active';
+    } else {
+      dot.className  = 'jbs-dot';
+      name.className = 'jbs-name';
+    }
+  }
+}
+
+/* ── Screen switcher ── */
+function show(id) {
+  document.querySelectorAll('.scr').forEach(s => s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+
+/* ── Navigation ── */
+function goProcessing() {
+  setStep(0);
+  show('s2');
+  setTimeout(() => {
+    setStep(1);
+    document.getElementById('s3-ref').textContent = REF;
+    show('s3');
+  }, 2200);
+}
+
+function goShipped() {
+  setStep(2);
+  const d = new Date();
+  document.getElementById('shipped-date').textContent =
+    d.toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  show('s4');
+}
+
+function goReceived() {
+  setStep(3);
+  show('s5');
+}
+
+function goReleased() {
+  setStep(4);
+  const d = new Date();
+  document.getElementById('s6-ref').textContent  = REF;
+  document.getElementById('s6-date').textContent =
+    d.toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  show('s6');
+}
+
+function goDispute() {
+  setStep(3, true); /* dispute state on "Received" stage */
+  show('s7');
+}
+
+/* ── Dispute chips ── */
+function selectChip(el) {
+  document.querySelectorAll('.d-chip').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function submitDispute() {
+  const issue = document.querySelector('.d-chip.sel')?.textContent || 'Other';
+  const d = new Date();
+  const caseId = 'DSP-' + String(d.getFullYear()).slice(2) +
+                 String(d.getMonth()+1).padStart(2,'0') +
+                 '-' + Math.floor(1000 + Math.random() * 9000);
+
+  document.getElementById('case-id').textContent      = caseId;
+  document.getElementById('dispute-date').textContent =
+    d.toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric' });
+  document.getElementById('s8-issue').textContent = issue;
+  document.getElementById('s8-ref').textContent   = REF;
+
+  setStep(3, true);
+  show('s8');
+}
+
+/* ── Reset ── */
+function reset() {
+  setStep(0);
+  document.getElementById('dispute-desc').value = '';
+  document.querySelectorAll('.d-chip').forEach((c,i) => c.classList.toggle('sel', i===0));
+  show('s1');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* SafePay color palette */
+    --sp-blue: 222 67% 33%;
+    --sp-blue-l: 217 91% 60%;
+    --sp-blue-x: 214 100% 93%;
+    --sp-green: 161 94% 30%;
+    --sp-green-l: 160 84% 39%;
+    --sp-green-x: 152 76% 91%;
+    --sp-amber: 38 92% 50%;
+    --sp-amber-l: 43 96% 56%;
+    --sp-amber-x: 48 100% 88%;
+    --sp-red: 0 72% 51%;
+    --sp-red-l: 0 91% 59%;
+    --sp-red-x: 0 86% 97%;
+    --sp-ink: 215 28% 6%;
+    --sp-mid: 215 14% 40%;
+    --sp-soft: 213 12% 58%;
+    --sp-bg: 210 40% 98%;
+
+    /* Shadcn token mappings → SafePay palette */
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222 67% 33%;
+
+    --background: 0 0% 100%;
+    --foreground: 215 28% 6%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 215 28% 6%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 28% 6%;
+
+    --primary: 222 67% 33%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 67% 33%;
+
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 14% 40%;
+
+    --accent: 214 100% 93%;
+    --accent-foreground: 222 67% 33%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  /* ─────────────────────────────
+     SafePay Amount Block
+  ───────────────────────────── */
+  .sp-amount-block {
+    background: linear-gradient(
+      135deg,
+      hsl(var(--sp-blue)),
+      hsl(var(--sp-blue-l))
+    );
+    @apply rounded-2xl p-4 flex items-center justify-between mb-4;
+  }
+  .sp-amount-label {
+    @apply text-white/70 text-xs mb-0.5;
+  }
+  .sp-amount-value {
+    @apply text-white text-2xl font-black tracking-tight;
+  }
+  .sp-amount-badge {
+    background: rgba(255, 255, 255, 0.2);
+    @apply flex items-center gap-1.5 px-3 py-1.5 rounded-full text-white text-xs font-semibold flex-shrink-0;
+  }
+  .sp-amount-dot {
+    @apply w-1.5 h-1.5 rounded-full bg-green-400 inline-block;
+  }
+
+  /* ─────────────────────────────
+     SafePay Info Box
+  ───────────────────────────── */
+  .sp-info-box {
+    @apply flex gap-2.5 items-start rounded-xl p-3 mb-3 text-sm;
+    @apply border-l-4 border-blue-400 bg-slate-50;
+  }
+  .sp-info-box.green {
+    @apply border-emerald-400 bg-emerald-50;
+  }
+  .sp-info-box.amber {
+    @apply border-amber-400 bg-amber-50;
+  }
+  .sp-info-box.red {
+    @apply border-red-400 bg-red-50;
+  }
+  .sp-info-box p {
+    @apply text-slate-500 leading-relaxed;
+  }
+  .sp-info-box p strong {
+    @apply text-slate-800;
+  }
+
+  /* ─────────────────────────────
+     SafePay Detail Row
+  ───────────────────────────── */
+  .sp-detail-row {
+    @apply flex justify-between items-center py-2.5 border-b border-border text-sm last:border-0;
+  }
+  .sp-detail-key {
+    @apply text-muted-foreground;
+  }
+  .sp-detail-val {
+    @apply font-semibold text-foreground;
+  }
+  .sp-detail-val.green {
+    @apply text-emerald-600;
+  }
+  .sp-detail-val.amber {
+    @apply text-amber-600;
+  }
+  .sp-detail-val.red {
+    @apply text-red-600;
+  }
+  .sp-detail-val.blue {
+    @apply text-blue-500;
+  }
+
+  /* ─────────────────────────────
+     SafePay Receipt
+  ───────────────────────────── */
+  .sp-receipt {
+    @apply border rounded-2xl overflow-hidden mb-4;
+  }
+  .sp-receipt-head {
+    @apply bg-slate-50 px-4 py-2.5 border-b text-[10px] font-bold text-muted-foreground uppercase tracking-widest flex justify-between items-center;
+  }
+  .sp-receipt-row {
+    @apply flex justify-between px-4 py-2.5 text-sm border-b border-slate-50 last:border-0;
+  }
+
+  /* ─────────────────────────────
+     SafePay Screen Header
+  ───────────────────────────── */
+  .sp-screen-head {
+    @apply px-5 py-4 border-b flex items-center gap-3;
+  }
+  .sp-head-icon {
+    @apply w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center text-lg;
+  }
+  .sp-head-icon.blue {
+    @apply bg-blue-100;
+  }
+  .sp-head-icon.green {
+    @apply bg-emerald-100;
+  }
+  .sp-head-icon.amber {
+    @apply bg-amber-100;
+  }
+  .sp-head-icon.red {
+    @apply bg-red-100;
+  }
+  .sp-head-icon.purple {
+    @apply bg-purple-100;
+  }
+
+  /* ─────────────────────────────
+     SafePay Journey Bar
+  ───────────────────────────── */
+  .sp-jbar {
+    @apply bg-white border-b px-3.5 pb-2.5 pt-3.5;
+  }
+  .sp-jbar-label {
+    @apply text-[9px] font-bold text-muted-foreground uppercase tracking-widest mb-2.5 flex justify-between items-center;
+  }
+  .sp-jbar-stages {
+    @apply flex items-center;
+  }
+  .sp-jbs {
+    @apply flex flex-col items-center gap-1 flex-shrink-0;
+  }
+  .sp-jbs-dot {
+    @apply w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border-2 border-border bg-white text-muted-foreground transition-all duration-300;
+  }
+  .sp-jbs-dot.done {
+    @apply bg-emerald-100 border-emerald-400 text-emerald-600;
+  }
+  .sp-jbs-dot.active {
+    @apply bg-blue-100 border-blue-400 text-blue-700;
+  }
+  .sp-jbs-dot.dispute {
+    @apply bg-amber-100 border-amber-400 text-amber-600;
+  }
+  .sp-jbs-name {
+    @apply text-[9px] font-semibold text-muted-foreground text-center whitespace-nowrap transition-colors duration-300;
+  }
+  .sp-jbs-name.done {
+    @apply text-emerald-600;
+  }
+  .sp-jbs-name.active {
+    @apply text-blue-700;
+  }
+  .sp-jbs-name.dispute {
+    @apply text-amber-600;
+  }
+  .sp-jbl {
+    @apply flex-1 h-0.5 bg-border rounded-sm mb-[18px] transition-all duration-500;
+  }
+  .sp-jbl.done {
+    @apply bg-emerald-400;
+  }
+
+  /* ─────────────────────────────
+     SafePay Processing
+  ───────────────────────────── */
+  .sp-spinner {
+    @apply w-12 h-12 rounded-full border-4 border-border border-t-primary animate-spin mx-auto mb-4;
+  }
+
+  /* ─────────────────────────────
+     SafePay Case Card (dispute)
+  ───────────────────────────── */
+  .sp-case-card {
+    background: linear-gradient(135deg, #451a03, hsl(var(--sp-amber)));
+    @apply rounded-2xl p-4 mb-4 text-white;
+  }
+
+  /* ─────────────────────────────
+     SafePay Dispute Form
+  ───────────────────────────── */
+  .sp-d-opt-label {
+    @apply text-[11px] font-bold uppercase tracking-[.7px] text-muted-foreground mb-2;
+  }
+  .sp-d-chips {
+    @apply flex flex-wrap gap-2 mb-4;
+  }
+  .sp-d-chip {
+    @apply px-3 py-1.5 rounded-full text-xs font-semibold border-[1.5px] border-border
+           bg-white text-muted-foreground cursor-pointer transition-all duration-200
+           select-none;
+  }
+  .sp-d-chip.sel {
+    border-color: hsl(var(--sp-amber-l));
+    background: hsl(var(--sp-amber-x));
+    color: hsl(var(--sp-amber));
+  }
+  .sp-d-textarea {
+    @apply w-full border-[1.5px] border-border rounded-xl px-3 py-2.5 text-sm
+           resize-none outline-none h-20 font-[inherit] transition-colors duration-200
+           focus:border-amber-400 mb-4;
+  }
+  .sp-d-upload {
+    @apply flex flex-col items-center justify-center gap-2 w-full
+           border-[1.5px] border-dashed border-border rounded-xl py-5
+           text-muted-foreground cursor-pointer transition-all duration-200
+           bg-slate-50 hover:border-amber-400 hover:bg-amber-50;
+  }
+}
